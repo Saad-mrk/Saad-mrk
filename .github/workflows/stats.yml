@@ -55,7 +55,7 @@ jobs:
 
             const topLanguages = Object.entries(languageBytes)
               .sort((left, right) => right[1] - left[1])
-              .slice(0, 6);
+              .slice(0, 8);
             if (topLanguages.length === 0) {
               throw new Error("No language statistics were returned for public repositories.");
             }
@@ -88,7 +88,7 @@ jobs:
               const width = Math.max(2, 500 * percentage / 100);
               return `<g><text x="40" y="${y + 5}" fill="#c0caf5" font-size="14">${escapeXml(language)}</text><rect x="210" y="${y - 8}" width="500" height="12" rx="6" fill="#292e42"/><rect x="210" y="${y - 8}" width="${width.toFixed(1)}" height="12" rx="6" fill="#7aa2f7"/><text x="735" y="${y + 5}" fill="#a9b1d6" font-size="13">${percentage.toFixed(1)}%</text></g>`;
             }).join("");
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="455" viewBox="0 0 900 455" role="img" aria-labelledby="title description"><title id="title">GitHub stats</title><desc id="description">Public repository statistics and most-used programming languages for ${username}</desc><rect width="900" height="455" rx="14" fill="#1a1b27"/><text x="30" y="42" fill="#c0caf5" font-family="Arial, sans-serif" font-size="22" font-weight="700">GitHub stats</text>${cardSvg}<path d="M30 180H870" stroke="#292e42"/><text x="30" y="216" fill="#c0caf5" font-family="Arial, sans-serif" font-size="18" font-weight="700">Most used languages</text>${languageSvg}</svg>`;
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title description"><title id="title">GitHub stats</title><desc id="description">Public repository statistics and most-used programming languages for ${username}</desc><rect width="900" height="520" rx="14" fill="#1a1b27"/><text x="30" y="42" fill="#c0caf5" font-family="Arial, sans-serif" font-size="22" font-weight="700">GitHub stats</text>${cardSvg}<path d="M30 180H870" stroke="#292e42"/><text x="30" y="216" fill="#c0caf5" font-family="Arial, sans-serif" font-size="18" font-weight="700">Most used languages</text>${languageSvg}</svg>`;
 
             const { owner, repo } = context.repo;
             const branch = context.payload.repository.default_branch;
