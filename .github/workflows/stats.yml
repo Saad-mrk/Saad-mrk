@@ -32,6 +32,7 @@ jobs:
               per_page: 100,
             });
             const publicRepositories = repositories.filter((repository) => !repository.private);
+            const repositoriesWithVendoredLanguageFiles = new Set(["VISION-GUARD"]);
 
             let stars = 0;
             let forks = 0;
@@ -41,12 +42,14 @@ jobs:
               stars += repository.stargazers_count;
               forks += repository.forks_count;
 
-              const { data: languages } = await metrics.rest.repos.listLanguages({
-                owner: repository.owner.login,
-                repo: repository.name,
-              });
-              for (const [language, bytes] of Object.entries(languages)) {
-                languageBytes[language] = (languageBytes[language] || 0) + bytes;
+              if (!repositoriesWithVendoredLanguageFiles.has(repository.name)) {
+                const { data: languages } = await metrics.rest.repos.listLanguages({
+                  owner: repository.owner.login,
+                  repo: repository.name,
+                });
+                for (const [language, bytes] of Object.entries(languages)) {
+                  languageBytes[language] = (languageBytes[language] || 0) + bytes;
+                }
               }
             }
 
