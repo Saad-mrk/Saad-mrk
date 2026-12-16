@@ -1,0 +1,120 @@
+name: Update GitHub stats
+
+on:
+  schedule:
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate and save stats SVG
+        uses: actions/github-script@v9
+        env:
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+        with:
+          retries: 3
+          script: |
+            if (!process.env.METRICS_TOKEN) {
+              throw new Error("The METRICS_TOKEN secret is required.");
+            }
+
+            const metrics = getOctokit(process.env.METRICS_TOKEN);
+            const username = "saad-mrk";
+            const { data: profile } = await metrics.rest.users.getByUsername({ username });
+            const repositories = await metrics.paginate(metrics.rest.repos.listForUser, {
+              username,
+              type: "owner",
+              per_page: 100,
+            });
+            const publicRepositories = repositories.filter((repository) => !repository.private);
+
+            let stars = 0;
+            let forks = 0;
+            const languageBytes = {};
+
+            for (const repository of publicRepositories) {
+              stars += repository.stargazers_count;
+              forks += repository.forks_count;
+
+              const { data: languages } = await metrics.rest.repos.listLanguages({
+                owner: repository.owner.login,
+                repo: repository.name,
+              });
+              for (const [language, bytes] of Object.entries(languages)) {
+                languageBytes[language] = (languageBytes[language] || 0) + bytes;
+              }
+            }
+
+            const topLanguages = Object.entries(languageBytes)
+              .sort((left, right) => right[1] - left[1])
+              .slice(0, 6);
+            if (topLanguages.length === 0) {
+              throw new Error("No language statistics were returned for public repositories.");
+            }
+
+            const escapeXml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&apos;",
+            })[character]);
+            const compact = new Intl.NumberFormat("en-US", {
+              notation: "compact",
+              maximumFractionDigits: 1,
+            });
+            const cards = [
+              ["Public repositories", profile.public_repos],
+              ["Followers", profile.followers],
+              ["Stars earned", stars],
+              ["Forks", forks],
+            ];
+            const cardSvg = cards.map(([label, value], index) => {
+              const x = 30 + index * 210;
+              return `<g><rect x="${x}" y="66" width="190" height="86" rx="10" fill="#24283b"/><text x="${x + 18}" y="105" fill="#c0caf5" font-size="26" font-weight="700">${compact.format(value)}</text><text x="${x + 18}" y="132" fill="#a9b1d6" font-size="13">${label}</text></g>`;
+            }).join("");
+            const totalLanguageBytes = Object.values(languageBytes).reduce((total, bytes) => total + bytes, 0);
+            const languageSvg = topLanguages.map(([language, bytes], index) => {
+              const y = 247 + index * 33;
+              const percentage = (bytes / totalLanguageBytes) * 100;
+              const width = Math.max(2, 500 * percentage / 100);
+              return `<g><text x="40" y="${y + 5}" fill="#c0caf5" font-size="14">${escapeXml(language)}</text><rect x="210" y="${y - 8}" width="500" height="12" rx="6" fill="#292e42"/><rect x="210" y="${y - 8}" width="${width.toFixed(1)}" height="12" rx="6" fill="#7aa2f7"/><text x="735" y="${y + 5}" fill="#a9b1d6" font-size="13">${percentage.toFixed(1)}%</text></g>`;
+            }).join("");
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="455" viewBox="0 0 900 455" role="img" aria-labelledby="title description"><title id="title">GitHub stats</title><desc id="description">Public repository statistics and most-used programming languages for ${username}</desc><rect width="900" height="455" rx="14" fill="#1a1b27"/><text x="30" y="42" fill="#c0caf5" font-family="Arial, sans-serif" font-size="22" font-weight="700">GitHub stats</text>${cardSvg}<path d="M30 180H870" stroke="#292e42"/><text x="30" y="216" fill="#c0caf5" font-family="Arial, sans-serif" font-size="18" font-weight="700">Most used languages</text>${languageSvg}</svg>`;
+
+            const { owner, repo } = context.repo;
+            const branch = context.payload.repository.default_branch;
+            let sha;
+            try {
+              const { data: existing } = await github.rest.repos.getContent({
+                owner,
+                repo,
+                path: "metrics.svg",
+                ref: branch,
+              });
+              if (!Array.isArray(existing) && existing.type === "file") {
+                sha = existing.sha;
+                const currentSvg = Buffer.from(existing.content.replace(/\s/g, ""), "base64").toString("utf8");
+                if (currentSvg === svg) {
+                  core.info("Stats SVG is already up to date.");
+                  return;
+                }
+              }
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner,
+              repo,
+              path: "metrics.svg",
+              message: "Update GitHub stats SVG",
+              content: Buffer.from(svg).toString("base64"),
+              branch,
+              ...(sha ? { sha } : {}),
+            });
