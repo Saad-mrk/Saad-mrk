@@ -25,15 +25,13 @@
 
 ## 👋 About me
 
-I'm a computer engineering student at **ENSA Fès**. I like turning ideas into clean, working applications — from responsive web interfaces to desktop tools — and I'm increasingly drawn to **computer vision**.
+I'm a computer engineering student at **ENSA Fès**, building web and desktop
+applications with a growing focus on **computer vision**.
 
-|  |  |
-|---|---|
-| 🔭 **Working on** | **Vision Guard** — face detection and real-time display in the interface |
-| 🌱 **Learning** | T-SQL · Spring Boot |
-| 🤝 **Looking for help with** | Advanced React · ASP.NET optimization |
-| 🎯 **Looking for** | *Internship / PFE / apprenticeship — edit this line* |
-| 📫 **Contact** | saaadfifa@gmail.com |
+- 🔭 Building **Vision Guard**: real-time face detection with C# and OpenCV
+- 🌱 Learning **Angular** and **Big Data**
+- 🎯 Looking for a **PFE internship, February to June 2027**
+- 📫 saadmrk12@gmail.com
 
 ---
 
